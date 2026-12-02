@@ -1,0 +1,403 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Inventario Empresarial</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f3;color:#24352e}
+header{background:#173b32;color:white;padding:22px}
+header h1{margin:0}
+header p{margin:7px 0 0;color:#c9ded5}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:15px;background:white}
+button{border:0;border-radius:7px;padding:11px 15px;cursor:pointer;background:#246b50;color:white}
+nav button{background:#e6eee9;color:#244b3b}
+nav button.active,button:hover{background:#246b50;color:white}
+main{max-width:1150px;margin:auto;padding:20px}
+section{display:none}
+section.active{display:block}
+h2{margin-top:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px;margin:18px 0}
+.card,.panel{background:white;padding:18px;border-radius:12px;box-shadow:0 2px 8px #0000000b}
+.card small{color:#687a70}
+.card strong{display:block;font-size:25px;margin-top:10px;color:#246b50}
+.panel{margin-bottom:18px}
+form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #ccd8d1;border-radius:7px;background:white}
+.form-actions{margin-top:14px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #e6ece8;font-size:14px}
+th{background:#eef4f0}
+.table-wrap{overflow-x:auto}
+.danger{background:#b83c3c}
+.secondary{background:#65766d}
+.green{color:#18834e}
+.red{color:#c03939}
+.notice{background:#e9f4ed;padding:12px;border-radius:8px;margin:12px 0;font-size:14px}
+.empty{padding:18px;color:#78857e;text-align:center}
+footer{text-align:center;color:#78857e;padding:20px;font-size:12px}
+@media(max-width:600px){main{padding:12px}header{padding:17px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>INVENTARIO</h1>
+</header>
+
+<nav>
+<button class="active" data-tab="inicio">Inicio</button>
+<button data-tab="inventario">Inventario</button>
+<button data-tab="salidas">Salidas del día</button>
+<button data-tab="real">Peso real</button>
+<button data-tab="clientes">Deudores</button>
+<button data-tab="reportes">Reportes</button>
+</nav>
+
+<main>
+
+<section id="inicio" class="active">
+<h2>Panel principal</h2>
+<div class="cards">
+<div class="card"><small>Productos registrados</small><strong id="totalProductos">0</strong></div>
+<div class="card"><small>Existencia total</small><strong id="totalPeso">0 lb</strong></div>
+<div class="card"><small>Dinero pendiente</small><strong id="totalDeuda">Q 0.00</strong></div>
+<div class="card"><small>Salidas de hoy</small><strong id="salidasHoy">0 lb</strong></div>
+</div>
+<div class="panel">
+<h3>Resumen del inventario</h3>
+<div class="table-wrap">
+<table><thead><tr><th>Producto</th><th>Existencia</th><th>Equivalencia</th></tr></thead>
+<tbody id="resumenInventario"></tbody></table>
+</div>
+</div>
+</section>
+
+<section id="inventario">
+<h2>📦 Inventario de productos</h2>
+<div class="panel">
+<h3>Agregar producto</h3>
+<form id="formProducto">
+<div class="fields">
+<div><label>Nombre del producto</label><input id="nombreProducto" required placeholder="Ej. Maíz"></div>
+<div><label>Cantidad inicial</label><input id="cantidadProducto" type="number" min="0.001" step="any" required></div>
+<div><label>Unidad</label><select id="unidadProducto"><option value="lb">Libras</option><option value="arroba">Arrobas</option><option value="quintal">Quintales</option></select></div>
+<div><label>Precio por libra (Q)</label><input id="precioProducto" type="number" min="0" step="0.01" value="0"></div>
+</div>
+<div class="form-actions"><button>Agregar producto</button></div>
+</form>
+</div>
+<div class="panel">
+<h3>Productos existentes</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Producto</th><th>Existencia en libras</th><th>Equivalencia</th><th>Precio/lb</th><th>Acción</th></tr></thead>
+<tbody id="tablaProductos"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="salidas">
+<h2>📋 Salidas y descuentos diarios</h2>
+<div class="panel">
+<h3>Registrar salida de producto</h3>
+<form id="formSalida">
+<div class="fields">
+<div><label>Producto</label><select id="productoSalida" required></select></div>
+<div><label>Cantidad</label><input id="cantidadSalida" type="number" min="0.001" step="any" required></div>
+<div><label>Unidad</label><select id="unidadSalida"><option value="lb">Libras</option><option value="arroba">Arrobas</option><option value="quintal">Quintales</option></select></div>
+<div><label>Fecha</label><input id="fechaSalida" type="date" required></div>
+<div><label>Descripción / motivo</label><input id="motivoSalida" placeholder="Venta, consumo, etc."></div>
+</div>
+<div class="form-actions"><button>Registrar y descontar</button></div>
+</form>
+</div>
+<div class="panel">
+<h3>Historial de salidas</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Motivo</th></tr></thead>
+<tbody id="tablaSalidas"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="real">
+<h2>⚖️ Control de peso real</h2>
+<div class="notice">Ingresa el peso que realmente tienes al finalizar el día. El sistema comparará esa cantidad con el inventario calculado y actualizará la existencia.</div>
+<div class="panel">
+<h3>Actualizar existencia real</h3>
+<form id="formReal">
+<div class="fields">
+<div><label>Producto</label><select id="productoReal" required></select></div>
+<div><label>Cantidad real</label><input id="cantidadReal" type="number" min="0" step="any" required></div>
+<div><label>Unidad</label><select id="unidadReal"><option value="lb">Libras</option><option value="arroba">Arrobas</option><option value="quintal">Quintales</option></select></div>
+</div>
+<div class="form-actions"><button>Guardar peso real</button></div>
+</form>
+</div>
+<div class="panel">
+<h3>Historial de ajustes reales</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Fecha</th><th>Producto</th><th>Peso anterior</th><th>Peso real</th><th>Diferencia</th></tr></thead>
+<tbody id="tablaAjustes"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="clientes">
+<h2>👥 Clientes que deben</h2>
+<div class="panel">
+<h3>Registrar cliente o deuda</h3>
+<form id="formCliente">
+<div class="fields">
+<div><label>Nombre del cliente</label><input id="nombreCliente" required></div>
+<div><label>Teléfono</label><input id="telefonoCliente"></div>
+<div><label>Dinero que debe (Q)</label><input id="deudaCliente" type="number" min="0.01" step="0.01" required></div>
+<div><label>Descripción</label><input id="detalleCliente" placeholder="Producto o motivo"></div>
+</div>
+<div class="form-actions"><button>Guardar deuda</button></div>
+</form>
+</div>
+<div class="panel">
+<h3>Lista de deudores</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Cliente</th><th>Teléfono</th><th>Deuda inicial</th><th>Abonado</th><th>Saldo pendiente</th><th>Acciones</th></tr></thead>
+<tbody id="tablaClientes"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="reportes">
+<h2>📊 Reportes generales</h2>
+<div class="cards">
+<div class="card"><small>Total de salidas registradas</small><strong id="reporteSalidas">0 lb</strong></div>
+<div class="card"><small>Total de dinero pendiente</small><strong id="reporteDeuda">Q 0.00</strong></div>
+<div class="card"><small>Total de ajustes</small><strong id="reporteAjustes">0</strong></div>
+</div>
+<div class="panel">
+<h3>Exportar información</h3>
+<p>Descarga una copia de los datos de tu empresa en formato JSON.</p>
+<button onclick="exportar()">Descargar respaldo</button>
+<button class="secondary" onclick="document.getElementById('archivoImportar').click()">Restaurar respaldo</button>
+<input type="file" id="archivoImportar" accept=".json" hidden>
+</div>
+<div class="panel">
+<h3>Resumen de productos</h3>
+<div class="table-wrap"><table><thead><tr><th>Producto</th><th>Libras restantes</th><th>Quintales</th><th>Arrobas</th><th>Libras</th></tr></thead><tbody id="tablaReporte"></tbody></table></div>
+</div>
+</section>
+
+</main>
+<footer>Control interno</footer>
+
+<script>
+const CLAVE="mi_empresa_inventario_v1";
+let datos=JSON.parse(localStorage.getItem(CLAVE)||'{"productos":[],"salidas":[],"ajustes":[],"clientes":[]}');
+
+const $=id=>document.getElementById(id);
+const guardar=()=>localStorage.setItem(CLAVE,JSON.stringify(datos));
+const hoy=()=>new Date().toLocaleDateString("en-CA");
+const dinero=n=>"Q "+Number(n).toFixed(2);
+const numero=n=>Number(n).toLocaleString("es-GT",{maximumFractionDigits:2});
+
+function aLibras(cantidad,unidad){
+ return Number(cantidad)*(unidad==="quintal"?100:unidad==="arroba"?25:1);
+}
+function peso(lb){
+ lb=Number(lb);
+ let q=Math.floor(lb/100);
+ let a=Math.floor((lb-q*100)/25);
+ let l=lb-q*100-a*25;
+ return `${numero(q)} qq, ${numero(a)} arrobas, ${numero(l)} lb`;
+}
+function fecha(){
+ return new Date().toLocaleDateString("es-GT");
+}
+function actualizar(){
+ guardar();
+ render();
+}
+function opciones(){
+ const html=datos.productos.map(p=>`<option value="${p.id}">${esc(p.nombre)}</option>`).join("");
+ $("productoSalida").innerHTML=html;
+ $("productoReal").innerHTML=html;
+}
+function esc(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function render(){
+ opciones();
+ const total=datos.productos.reduce((s,p)=>s+p.stock,0);
+ const deuda=datos.clientes.reduce((s,c)=>s+c.deuda-c.abonado,0);
+ const salidasHoy=datos.salidas.filter(s=>s.fecha===hoy()).reduce((s,x)=>s+x.libras,0);
+
+ $("totalProductos").textContent=datos.productos.length;
+ $("totalPeso").textContent=numero(total)+" lb";
+ $("totalDeuda").textContent=dinero(deuda);
+ $("salidasHoy").textContent=numero(salidasHoy)+" lb";
+ $("reporteSalidas").textContent=numero(datos.salidas.reduce((s,x)=>s+x.libras,0))+" lb";
+ $("reporteDeuda").textContent=dinero(deuda);
+ $("reporteAjustes").textContent=datos.ajustes.length;
+
+ $("tablaProductos").innerHTML=datos.productos.map(p=>`
+ <tr><td>${esc(p.nombre)}</td><td>${numero(p.stock)} lb</td>
+ <td>${peso(p.stock)}</td><td>${dinero(p.precio)}</td>
+ <td><button class="danger" onclick="eliminarProducto('${p.id}')">Eliminar</button></td></tr>`).join("")||vacio(5);
+
+ $("resumenInventario").innerHTML=datos.productos.map(p=>`
+ <tr><td>${esc(p.nombre)}</td><td>${numero(p.stock)} lb</td><td>${peso(p.stock)}</td></tr>`).join("")||vacio(3);
+
+ $("tablaSalidas").innerHTML=[...datos.salidas].reverse().map(s=>`
+ <tr><td>${s.fecha}</td><td>${esc(s.nombre)}</td><td>${numero(s.libras)} lb</td><td>${esc(s.motivo||"Sin descripción")}</td></tr>`).join("")||vacio(4);
+
+ $("tablaAjustes").innerHTML=[...datos.ajustes].reverse().map(a=>`
+ <tr><td>${a.fecha}</td><td>${esc(a.nombre)}</td><td>${numero(a.anterior)} lb</td><td>${numero(a.real)} lb</td><td class="${a.diferencia<0?"red":"green"}">${a.diferencia>0?"+":""}${numero(a.diferencia)} lb</td></tr>`).join("")||vacio(5);
+
+ $("tablaClientes").innerHTML=datos.clientes.map(c=>{
+ const saldo=c.deuda-c.abonado;
+ return `<tr><td>${esc(c.nombre)}<br><small>${esc(c.detalle||"")}</small></td>
+ <td>${esc(c.telefono||"-")}</td><td>${dinero(c.deuda)}</td><td>${dinero(c.abonado)}</td>
+ <td><b class="${saldo>0?"red":"green"}">${dinero(saldo)}</b></td>
+ <td>${saldo>0?`<button onclick="abonar('${c.id}')">Registrar abono</button>`:"Pagado"}
+ <button class="danger" onclick="eliminarCliente('${c.id}')">Eliminar</button></td></tr>`;
+ }).join("")||vacio(6);
+
+ $("tablaReporte").innerHTML=datos.productos.map(p=>{
+ let q=Math.floor(p.stock/100);
+ let a=Math.floor((p.stock-q*100)/25);
+ let l=p.stock-q*100-a*25;
+ return `<tr><td>${esc(p.nombre)}</td><td>${numero(p.stock)}</td><td>${q}</td><td>${a}</td><td>${numero(l)}</td></tr>`;
+ }).join("")||vacio(5);
+}
+function vacio(n){return `<tr><td colspan="${n}" class="empty">No hay registros todavía</td></tr>`}
+
+document.querySelectorAll("nav button").forEach(b=>{
+ b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  $(b.dataset.tab).classList.add("active");
+ };
+});
+
+$("formProducto").onsubmit=e=>{
+ e.preventDefault();
+ const nombre=$("nombreProducto").value.trim();
+ const cantidad=aLibras($("cantidadProducto").value,$("unidadProducto").value);
+ const precio=Number($("precioProducto").value);
+ if(datos.productos.some(p=>p.nombre.toLowerCase()===nombre.toLowerCase())){
+  alert("Este producto ya existe. Puedes agregarle más cantidad registrando una nueva entrada.");
+  return;
+ }
+ datos.productos.push({id:crypto.randomUUID(),nombre,stock:cantidad,precio});
+ e.target.reset();
+ $("precioProducto").value=0;
+ actualizar();
+ alert("Producto agregado correctamente");
+};
+
+$("formSalida").onsubmit=e=>{
+ e.preventDefault();
+ const p=datos.productos.find(x=>x.id===$("productoSalida").value);
+ if(!p)return alert("Primero agrega un producto");
+ const cantidad=aLibras($("cantidadSalida").value,$("unidadSalida").value);
+ if(cantidad<=0||cantidad>p.stock)return alert("Cantidad inválida o inventario insuficiente");
+ p.stock-=cantidad;
+ datos.salidas.push({
+  fecha:$("fechaSalida").value,
+  id:p.id,nombre:p.nombre,libras:cantidad,
+  motivo:$("motivoSalida").value.trim()
+ });
+ e.target.reset();
+ $("fechaSalida").value=hoy();
+ actualizar();
+ alert("Salida registrada y descontada correctamente");
+};
+
+$("formReal").onsubmit=e=>{
+ e.preventDefault();
+ const p=datos.productos.find(x=>x.id===$("productoReal").value);
+ if(!p)return alert("Selecciona un producto");
+ const real=aLibras($("cantidadReal").value,$("unidadReal").value);
+ if(real<0||!Number.isFinite(real))return alert("Cantidad inválida");
+ const anterior=p.stock;
+ const diferencia=real-anterior;
+ datos.ajustes.push({
+  fecha:fecha(),nombre:p.nombre,anterior,real,diferencia
+ });
+ p.stock=real;
+ e.target.reset();
+ actualizar();
+ alert("Existencia real actualizada. Diferencia: "+numero(diferencia)+" lb");
+};
+
+$("formCliente").onsubmit=e=>{
+ e.preventDefault();
+ const deuda=Number($("deudaCliente").value);
+ if(deuda<=0)return alert("Ingresa una deuda válida");
+ datos.clientes.push({
+  id:crypto.randomUUID(),
+  nombre:$("nombreCliente").value.trim(),
+  telefono:$("telefonoCliente").value.trim(),
+  deuda,abonado:0,
+  detalle:$("detalleCliente").value.trim()
+ });
+ e.target.reset();
+ actualizar();
+ alert("Cliente registrado");
+};
+
+function abonar(id){
+ const c=datos.clientes.find(x=>x.id===id);
+ const saldo=c.deuda-c.abonado;
+ const cantidad=Number(prompt("Saldo pendiente: "+dinero(saldo)+"\n¿Cuánto dinero abonó el cliente?"));
+ if(!Number.isFinite(cantidad)||cantidad<=0)return;
+ if(cantidad>saldo)return alert("El abono no puede superar la deuda");
+ c.abonado+=cantidad;
+ actualizar();
+ alert("Abono registrado correctamente");
+}
+function eliminarCliente(id){
+ if(confirm("¿Eliminar este cliente y su historial de deuda?")){
+  datos.clientes=datos.clientes.filter(c=>c.id!==id);
+  actualizar();
+ }
+}
+function eliminarProducto(id){
+ const p=datos.productos.find(x=>x.id===id);
+ if(confirm("¿Eliminar "+p.nombre+" del inventario?")){
+  datos.productos=datos.productos.filter(x=>x.id!==id);
+  actualizar();
+ }
+}
+function exportar(){
+ const archivo=new Blob([JSON.stringify(datos,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(archivo);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="respaldo_inventario.json";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+$("archivoImportar").onchange=async e=>{
+ const archivo=e.target.files[0];
+ if(!archivo)return;
+ try{
+  const nuevo=JSON.parse(await archivo.text());
+  if(!Array.isArray(nuevo.productos)||!Array.isArray(nuevo.salidas)||
+     !Array.isArray(nuevo.clientes)||!Array.isArray(nuevo.ajustes))
+   throw Error();
+  if(confirm("¿Reemplazar todos los datos actuales por el respaldo?")){
+   datos=nuevo;actualizar();alert("Respaldo restaurado");
+  }
+ }catch{alert("El archivo no es un respaldo válido");}
+ e.target.value="";
+};
+
+$("fechaSalida").value=hoy();
+render();
+</script>
+</body>
+</html>
